@@ -26,10 +26,7 @@ test("new assets become articles, categories, dates and GitHub projects without 
     path.join(root, "ideas/new-thought.md"),
     '---\ntitle: 新想法\ncategory: 新分类\ndate: "2026-10-18"\n---\n\n今天记录的一件事。',
   );
-  await writeFile(
-    path.join(root, "projects/repos.txt"),
-    "# Repository links\nhttps://github.com/yorick/example.git\n",
-  );
+  await writeFile(path.join(root, "projects/example.md"), '---\ntitle: My project\ndate: "2026-10-18"\ndescription: A small demo\nlink: https://github.com/yorick/example\n---\n\nWhy I made it.');
   const result = await compileContent(root);
   assert.equal(result.posts[0].slug, "new-topic");
   assert.equal(result.posts[0].category, "新分类");
@@ -38,23 +35,8 @@ test("new assets become articles, categories, dates and GitHub projects without 
   assert.match(result.posts[0].html, /src="\/media\/example.png"/);
   assert.equal(result.ideas[0].date, "2026-10-18");
   assert.equal(result.ideas[0].category, "新分类");
-  assert.equal(result.projects[0].github, "https://github.com/yorick/example");
-  assert.equal(result.projects[0].title, "yorick/example");
-});
-test("a Markdown project enriches the same link without duplicate entries", async (t) => {
-  const root = await fixture(t);
-  await writeFile(
-    path.join(root, "projects/example.md"),
-    "---\ngithub: https://github.com/yorick/example\ntitle: 我自己的项目名\ntags: [Java, Redis]\n---\n\n## 为什么做\n\n我想解决的问题。",
-  );
-  await writeFile(
-    path.join(root, "projects/repos.txt"),
-    "https://github.com/yorick/example\n",
-  );
-  const result = await compileContent(root);
-  assert.equal(result.projects.length, 1);
-  assert.equal(result.projects[0].title, "我自己的项目名");
-  assert.match(result.projects[0].html, /我想解决的问题/);
+  assert.equal(result.projects[0].link, "https://github.com/yorick/example");
+  assert.equal(result.projects[0].title, "My project");
 });
 test("drafts stay unpublished and invalid metadata reports the source file", async (t) => {
   const root = await fixture(t);
@@ -102,46 +84,13 @@ test("Markdown supports tables and allowed components while escaping scripts and
   );
 });
 
-test("GitHub snapshot preserves fork attribution and allows Markdown overrides without duplicates", async (t) => {
+test("only curated project Markdown is published", async (t) => {
   const root = await fixture(t);
-  await writeFile(
-    path.join(root, "projects/github.json"),
-    JSON.stringify({
-      projects: [
-        {
-          github: "https://github.com/yorick/example",
-          title: "example",
-          desc: "GitHub description",
-          tags: ["Java"],
-          fork: true,
-          archived: false,
-          status: "Fork",
-        },
-        {
-          github: "https://github.com/yorick/second",
-          title: "second",
-          desc: "Another repository",
-          tags: [],
-          fork: false,
-          status: "公开仓库",
-        },
-      ],
-    }),
-  );
-  await writeFile(
-    path.join(root, "projects/example.md"),
-    "---\ngithub: https://github.com/yorick/example\ntitle: 自己写的说明\n---\n\n说明正文。",
-  );
-  await writeFile(
-    path.join(root, "projects/repos.txt"),
-    "https://github.com/yorick/example\n",
-  );
-  const { projects } = await compileContent(root);
-  assert.equal(projects.length, 2);
-  assert.equal(projects[0].title, "自己写的说明");
-  assert.equal(projects[0].fork, true);
-  assert.equal(projects[1].fork, false);
-  assert.match(projects[0].html, /说明正文/);
+  await writeFile(path.join(root, "projects/github.json"), JSON.stringify({ projects: [{github:"https://github.com/yorick/example"}] }));
+  await writeFile(path.join(root, "projects/repos.txt"), "https://github.com/yorick/example\n");
+  assert.equal((await compileContent(root)).projects.length, 0);
+  await writeFile(path.join(root, "projects/demo.md"), '---\ntitle: Demo\ndate: "2026-10-18"\ndescription: A curated experiment\nlink: https://example.com/demo\n---\n\nThe design and lessons.');
+  assert.equal((await compileContent(root)).projects.length, 1);
 });
 
 test('uploaded documents support nested Chinese filenames and safe download links', async (t) => {
@@ -157,7 +106,7 @@ test('uploaded documents support nested Chinese filenames and safe download link
   await assert.rejects(compileContent(root), /unsupported document type/);
 });
 
-test('standalone source builds new content and resume, excludes drafts, removes obsolete files, and keeps the last build on failure', async (t) => {
+test('standalone source builds new content without personal pages, excludes drafts, removes obsolete files, and keeps the last build on failure', async (t) => {
   const { exportSource } = await import('../tools/lib/publish-source.mjs');
   const { buildSite } = await import('../tools/build.mjs');
   const { access, appendFile, unlink } = await import('node:fs/promises');
@@ -169,15 +118,12 @@ test('standalone source builds new content and resume, excludes drafts, removes 
   await writeFile(path.join(standalone, 'content/posts/local-draft.md'), '---\ndraft: true\n---\n\nPrivate draft sentinel');
   await mkdir(path.join(standalone, 'content/files'), { recursive: true });
   await writeFile(path.join(standalone, 'content/files/test.pdf'), '%PDF-1.4');
-  await appendFile(path.join(standalone, 'content/resume.md'), '\n\n## 新增简历章节回归\n\n新经历');
-  await appendFile(path.join(standalone, 'content/about.md'), '\n\n## 新增个人介绍回归\n\n新的介绍');
   const site = await buildSite({ root: standalone });
   assert.ok(site.posts.some(post => post.title === '新内容回归'));
   assert.ok(site.ideas.some(idea => idea.title === '新想法回归'));
-  assert.match(site.about.html, /新增个人介绍回归/);
+  await assert.rejects(access(path.join(standalone, "dist/content/resume.json")), { code: "ENOENT" });
+  assert.equal(site.about, undefined);
   assert.ok(!JSON.stringify(site).includes('Private draft sentinel'));
-  const resume = JSON.parse(await readFile(path.join(standalone, 'dist/content/resume.json'), 'utf8'));
-  assert.ok(resume.work.sections.some(section => section.title === '新增简历章节回归'));
   await access(path.join(standalone, 'dist/files/test.pdf'));
   const exported = path.join(root, 'exported');
   await exportSource(standalone, exported);

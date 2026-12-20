@@ -1,135 +1,54 @@
-# 日常上传与自动发布
+# Yorick Space · 内容上传 SOP（Agent 与人工通用）
 
-完整操作见 [内容维护指南](../docs/content-publishing.md)。`files/` 支持直接上传 PDF / DOCX / XLSX / PPTX / TXT / CSV / ZIP，自动生成 Writing 资料入口；配图放 `media/`；首页简介与关注方向改 `profile.json`，关于我正文改 `about.md`。文件上传不会自动解析更新网页简历，请编辑 resume.md / student-years.md。迁移启用后提交 main 即自动发布，详见 [部署状态](../docs/deployment.md)。
+正式站点 https://yaokuku123.github.io/ 。唯一日常维护源为 [站点仓库 main](https://github.com/yaokuku123/yaokuku123.github.io)。
 
-# 内容资产入口
+## 1. 选择资产类型
 
-**日常更新只改这里，不需要改 `src/`。** 所有笔记、Ideas、项目和简历都以内容文件维护，网页负责统一展示。
-
-| 内容 | 放在哪里 | 页面自动处理什么 |
+| 类型 | 放置位置 | 展示 |
 |---|---|---|
-| 长笔记 | `posts/*.md`（也支持子目录） | 列表、详情、摘要、分类、搜索、阅读时间、章节目录 |
-| 一条 Ideas | `ideas/*.md` | 时间线、日期筛选、分类计数、展开正文 |
-| GitHub 仓库链接 | `projects/repos.txt`，每行一个链接 | 项目列表、名称、详情入口和 GitHub 按钮 |
-| 更完整的项目介绍 | `projects/*.md` | 用自定义名称、简介、标签和正文丰富项目展示 |
-| 图片 | `media/` | 在 Markdown 中用 `![说明](/media/文件名.png)` 插入 |
-| 工作简历 / 校园经历 | `resume.md` / `student-years.md` | 简历正文、章节目录、表格、打印样式 |
-| 课程源目录 | `course-index.json` | 课程列表及已归档笔记的关联 |
+| 文章、研究、学习心得 | `content/posts/slug.md` | Writing 分类与文章详情 |
+| 实验、Demo、个人作品 | `content/projects/slug.md` | Projects 列表与项目详情 |
+| 短想法、观察 | `content/ideas/slug.md` | Ideas 时间线 |
+| 图片 | `content/media/slug/` | 正文引用 `/media/slug/filename.png` |
+| 公开附件 | `content/files/slug/` | Writing 资料分类及下载 |
 
-文件名用英文小写加连字符，例如 `redis-cache-consistency.md`；文件名就是文章地址，发布后尽量不改名。
+每条内容是一份 UTF-8 Markdown，文件名使用英文小写、数字、连字符，既是永久地址也是唯一标识。三类都使用 YAML front matter + Markdown 正文。复制 `content/templates/` 下对应模板，去掉 `.example` 后缀，并填写真实信息。更新已有内容时保留文件名。
 
-## 日常使用
+## 2. 内容契约
 
-首次运行先 `npm ci`，再 `npm run dev`。预览地址为 http://localhost:4173 。
+通用字段 `title`、`date`（YYYY-MM-DD）、`category`；正文直接从已有成果整理，保留作者原意、来源、图表与代码。文章可选 `description`（摘要）、`tags`、`lesson`（课程关联）；Ideas 适合简短记录。项目必须有标题、日期、摘要 `description` 和完整正文，可选 `link`（HTTPS 仓库或 Demo 地址）、`tags`、`status`。项目说明建议包含问题、设计、实现或展示、经验与后续方向。链接可以为空，尚无公开地址的实验也可记录。
 
-**开发预览启动后，新增或修改内容，保存即可自动生成并刷新页面。** 不用额外修改代码或手动重启。写错日期或字段时，会显示具体文件错误并保留上一次可用的网站。
+所有内容支持 `draft: true` 隐藏页面，但公开仓库源文件仍可访问，私密草稿和未经授权的素材留在本地。文章摘要、阅读时间、目录与分类由构建自动生成。不要虚构项目贡献、指标或来源。项目只按 Markdown 主动收录，无自动 GitHub 仓库同步。
 
-准备交付静态网站时执行 `npm run build`；需要部署的是生成的 `dist/`。静态托管上的网站不会直接读取本机文件，线上更新仍需重新构建和部署。
+## 3. Agent 执行流程
 
-## 新增一篇笔记
+用户明确要求上传或发布时，按以下步骤执行，无需修改网页模板。
 
-在 `posts/` 新建文件：
-
-```markdown
----
-title: 缓存失效后，发生了什么？
-date: "2026-10-17"
-category: 系统架构
----
-
-## 从一个例子开始
-
-正文……
-
-## 通用思路
-
-正文……
+```bash
+git clone https://github.com/yaokuku123/yaokuku123.github.io.git yorick-site
+cd yorick-site
 ```
 
-标题、日期、分类和正文就够了。摘要、阅读时间和二级标题目录会自动生成。新分类也会自动出现。
+进入克隆的目录（在当前项目临时目录中操作即可）；已有干净检出则 `git pull --ff-only origin main`。先阅读本 SOP 和模板，整理资料并写入对应资产目录；图片与附件放入相应子目录，检查相对正文引用。不要覆盖已有文件或从旧工作区导出覆盖远程。仅提交本次明确授权公开的内容。
 
-可选字段：
-
-- `description`：手写文章摘要；也兼容现有 `desc`。
-- `label`：例如 `路人 · LESSON 022`；`type`：例如 `学习笔记`。
-- `lesson: 22`：关联对应课程；一节课只能关联一篇正式笔记。重复编号专题使用课程索引中的 key，如 `lesson: "64-ranking"`。
-- `draft: true`：暂不出现在网页。完成后改为 `false` 或删掉这一行。
-- `example: true`：标记示例素材；正式笔记省略或设为 `false`。
-- `order`：同一天内容的排列顺序，数字小的在前。
-
-支持标题、列表、引用、表格、代码块、链接和图片。原始 HTML 不会作为可执行页面插入。特别提醒使用：
-
-```markdown
-> [!NOTE] 这里是一条补充说明。
+```bash
+npm ci
+npm test
+npm run build
+git status --short
 ```
 
-现有互动实验已做成可复用组件，需要时可在正文放置：
+在 `dist/content/site.json` 检查目标 slug 出现、正文与链接正确。可用 `npm run dev` 本地预览，也可在 GitHub 编辑或上传文件。校验通过后精确 stage 此次新增或修改的文件，提交并推送到 main（若用户只要求草稿，留在本地）。
 
-````markdown
-```component
-upload-demo
-```
-````
-
-普通文章不需要开发组件。新增一种全新的交互实验时，才需要扩展组件代码。
-
-## 新增一条 Ideas
-
-在 `ideas/` 新建文件：
-
-```markdown
----
-title: 先把问题讲清楚。
-date: "2026-10-17"
-category: 学习
----
-
-一段当时的想法。也可以分段、放链接或图片。
+```bash
+git add content/posts/your-slug.md
+git commit -m "content: add your article"
+git push origin main
+gh run list --repo yaokuku123/yaokuku123.github.io --workflow pages.yml --limit 5
 ```
 
-日期和分类下拉项由文件自动生成，无需改页面。
+根据刚推送的 commit SHA 找到对应运行，使用 `gh run watch <run-id> --repo yaokuku123/yaokuku123.github.io --exit-status` 等待测试、构建和部署完成。失败则查日志、修复并重新提交。成功后访问 `https://yaokuku123.github.io/#/writing/slug` 或 `#/projects/slug`、`#/ideas`，检查实际线上内容（可读取 `https://yaokuku123.github.io/content/site.json` 验证）。向用户返回准确的网页链接、部署状态与提交 SHA。仅推送成功不代表网页已上线。
 
-## 新增项目：给一个链接即可
+## 4. 维护与回滚
 
-在 `projects/repos.txt` 追加：
-
-```text
-https://github.com/你的用户名/仓库名
-```
-
-网站会从链接提取仓库名称，并生成 GitHub 入口；构建时不访问 GitHub，不依赖网络、登录或 API Key。
-
-想进一步介绍项目，再新增一个 Markdown：
-
-```markdown
----
-github: https://github.com/你的用户名/仓库名
-title: 自定义项目名称
-description: 一句话介绍这个项目。
-tags: [Python, Agent]
----
-
-## 为什么做
-
-正文……
-
-## 如何使用
-
-正文……
-```
-
-同一仓库在链接清单和 Markdown 中同时出现时只展示一次，以 Markdown 介绍为准。不自动抓取仓库的 README、Star 数或最新动态。
-
-## 同步 GitHub 账号
-
-已同步 yaokuku123 账号当前全部公开仓库（包括 Fork），快照保存在 projects/github.json。更新时运行 npm run sync:github：会分页读取 GitHub 公开 API，保留名称、简介、语言、Fork 与归档标记。Fork 在网页独立分组，没有简介时不编造说明。
-
-同步完成后开发预览自动刷新；正式网站在迁移启用后由 GitHub Actions 自动构建部署。普通构建只读本地快照，不需要联网。GitHub 不可用时同步报错并保留原快照。自定义项目 Markdown 优先于快照；repos.txt 仍可添加其他仓库。
-
-## 联系方式
-
-GitHub、邮箱和微信展示名在 profile.json；微信二维码原图在 media/wechat-contact.jpg。首页与 About 共用这些资产，替换二维码无需修改页面代码。截图中的 yorick_jun 仅作为微信展示名，不假定为微信号。
-
-## 文章分类
-
-文章 front matter 使用 `category: 商业` 归类。Writing 只展示一层分类筛选，可与搜索组合使用；默认日期倒序，同日按 order 升序。不展示细分标签。
+GitHub 网页直接上传同样会触发自动发布。PR 只做构建校验；合并到 main 后发布。需撤下内容时在用户授权范围内删除对应 Markdown，提交并部署；历史内容仍留在 Git 历史。失败构建不覆盖现有站点。回滚使用 revert，不强推。网站源文件公开，附件也公开可下载。

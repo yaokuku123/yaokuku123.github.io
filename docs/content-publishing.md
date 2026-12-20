@@ -1,66 +1,54 @@
-# Yorick Space · 内容维护
+# Yorick Space · 内容上传 SOP（Agent 与人工通用）
 
-网站：https://yaokuku123.github.io/
+正式站点 https://yaokuku123.github.io/ 。唯一日常维护源为 [站点仓库 main](https://github.com/yaokuku123/yaokuku123.github.io)。
 
-本仓库是可以独立构建的个人网站。首次迁移启用后，日常在 GitHub 修改 `content/` 即可：提交到 main → Actions 测试与构建 → GitHub Pages 更新。无需修改页面代码，也无需在本机运行发布命令。
+## 1. 选择资产类型
 
-## 日常操作
-
-打开仓库的 `content` 文件夹，使用 **Add file → Upload files** 上传，或点击文件右上角铅笔编辑；完成后 Commit changes。只修改普通内容时，不需要修改 `src/`、`tools/` 或工作流。
-
-| 要更新什么 | 放在哪里 | 网站行为 |
+| 类型 | 放置位置 | 展示 |
 |---|---|---|
-| 文章、心得、学习笔记 | `content/posts/英文短名.md` | 自动生成 Writing 列表、分类、摘要、阅读时间、目录、详情页 |
-| 简短想法 | `content/ideas/英文短名.md` | 自动进入 Ideas 时间线与分类 |
-| PDF、Word、Excel、PPT、文本、CSV、ZIP | `content/files/`，可建子目录 | 自动进入 Writing 的「资料」分类，提供打开/下载入口 |
-| 配图 | `content/media/` | 正文引用 `/media/文件名` |
-| 工作简历 | `content/resume.md` | 更新完整简历，章节目录自动生成 |
-| 校园与科研经历 | `content/student-years.md` | 更新简历后半部分 |
-| About 正文 | `content/about.md` | 更新关于我 |
-| 首页简介、联系方式、关注方向 | `content/profile.json` | 首页及 About 同步读取 |
-| GitHub 项目 | `content/projects/repos.txt` 每行一个链接 | 自动添加项目；同目录 Markdown 可补充说明 |
+| 文章、研究、学习心得 | `content/posts/slug.md` | Writing 分类与文章详情 |
+| 实验、Demo、个人作品 | `content/projects/slug.md` | Projects 列表与项目详情 |
+| 短想法、观察 | `content/ideas/slug.md` | Ideas 时间线 |
+| 图片 | `content/media/slug/` | 正文引用 `/media/slug/filename.png` |
+| 公开附件 | `content/files/slug/` | Writing 资料分类及下载 |
 
-已有页面视觉保持不变。附件原文件名可以使用中文；上传原件会公开可下载，Word/PDF 不会自动改写成文章或解析合并到网页简历。希望网页可阅读全文时请使用 Markdown；更新网页简历请编辑上述两个简历文件。二进制文件不参与全文搜索，按文件名搜索；无日期附件置于现有文章后。
+每条内容是一份 UTF-8 Markdown，文件名使用英文小写、数字、连字符，既是永久地址也是唯一标识。三类都使用 YAML front matter + Markdown 正文。复制 `content/templates/` 下对应模板，去掉 `.example` 后缀，并填写真实信息。更新已有内容时保留文件名。
 
-## 最小文章
+## 2. 内容契约
 
-新建 `content/posts/my-first-note.md`：
+通用字段 `title`、`date`（YYYY-MM-DD）、`category`；正文直接从已有成果整理，保留作者原意、来源、图表与代码。文章可选 `description`（摘要）、`tags`、`lesson`（课程关联）；Ideas 适合简短记录。项目必须有标题、日期、摘要 `description` 和完整正文，可选 `link`（HTTPS 仓库或 Demo 地址）、`tags`、`status`。项目说明建议包含问题、设计、实现或展示、经验与后续方向。链接可以为空，尚无公开地址的实验也可记录。
 
-```markdown
----
-title: 最近的一点体会
-date: "2026-10-31"
-category: 心得
----
+所有内容支持 `draft: true` 隐藏页面，但公开仓库源文件仍可访问，私密草稿和未经授权的素材留在本地。文章摘要、阅读时间、目录与分类由构建自动生成。不要虚构项目贡献、指标或来源。项目只按 Markdown 主动收录，无自动 GitHub 仓库同步。
 
-## 我遇到的问题
+## 3. Agent 执行流程
 
-在这里写正文。
+用户明确要求上传或发布时，按以下步骤执行，无需修改网页模板。
 
-![配图](/media/my-picture.png)
-
-[相关文档](/files/my-document.pdf)
+```bash
+git clone https://github.com/yaokuku123/yaokuku123.github.io.git yorick-site
+cd yorick-site
 ```
 
-新分类自动出现。日期必须是真实的 `YYYY-MM-DD`；文件名用英文小写和连字符，发布后尽量不改名，避免原有分享链接失效。Ideas 使用同样的元信息。项目 Markdown 参考 `content/README.md`。
-
-本地未准备好的文章可加 `draft: true`；它不会进入网页构建，首次导出也会排除。**公开 GitHub 仓库里的草稿源文件及历史仍然公开**；私密材料只留本地，撤下页面不会消除 Git 历史。`files/` 和 `media/` 里的上传文件均为公开附件，不能用文章的 draft 隐藏它们。
-
-模板在 `content/templates/`，复制后改名为 `.md` 放入相应集合；模板本身不会生成页面。
-
-## 检查是否发布成功
-
-提交后打开仓库 **Actions → Validate and publish website**。成功后访问网站并刷新即可。失败时打开红色步骤，日志会指出有问题的文件与字段；修正并再次提交。失败构建不会替换当前线上版本。Pull request 只校验与构建，合并 main 后才发布。也可在 Actions 手动 Run workflow。
-
-## 本地预览与维护来源
+进入克隆的目录（在当前项目临时目录中操作即可）；已有干净检出则 `git pull --ff-only origin main`。先阅读本 SOP 和模板，整理资料并写入对应资产目录；图片与附件放入相应子目录，检查相对正文引用。不要覆盖已有文件或从旧工作区导出覆盖远程。仅提交本次明确授权公开的内容。
 
 ```bash
 npm ci
-npm run dev
 npm test
 npm run build
+git status --short
 ```
 
-需要本地编辑时，从本站独立 GitHub 仓库 clone / pull 最新源文件，再改、提交、推送，避免覆盖网页端新增内容。原工作区保留迁移时的源文件；迁移后以**站点独立仓库**为日常内容的权威来源。原工作区的 `npm run deploy` 仅用于首次迁移，检测到远程已有工程源码会拒绝覆盖。不要把整个个人工作区推到站点仓库。
+在 `dist/content/site.json` 检查目标 slug 出现、正文与链接正确。可用 `npm run dev` 本地预览，也可在 GitHub 编辑或上传文件。校验通过后精确 stage 此次新增或修改的文件，提交并推送到 main（若用户只要求草稿，留在本地）。
 
-构建只发布 `dist/`，不发布测试、研究文档和工程配置；整个公开源码仓库仍可被直接浏览。普通构建不联网读取 GitHub 项目 API，想刷新项目快照可本地运行 `npm run sync:github` 并提交更新的 JSON。
+```bash
+git add content/posts/your-slug.md
+git commit -m "content: add your article"
+git push origin main
+gh run list --repo yaokuku123/yaokuku123.github.io --workflow pages.yml --limit 5
+```
+
+根据刚推送的 commit SHA 找到对应运行，使用 `gh run watch <run-id> --repo yaokuku123/yaokuku123.github.io --exit-status` 等待测试、构建和部署完成。失败则查日志、修复并重新提交。成功后访问 `https://yaokuku123.github.io/#/writing/slug` 或 `#/projects/slug`、`#/ideas`，检查实际线上内容（可读取 `https://yaokuku123.github.io/content/site.json` 验证）。向用户返回准确的网页链接、部署状态与提交 SHA。仅推送成功不代表网页已上线。
+
+## 4. 维护与回滚
+
+GitHub 网页直接上传同样会触发自动发布。PR 只做构建校验；合并到 main 后发布。需撤下内容时在用户授权范围内删除对应 Markdown，提交并部署；历史内容仍留在 Git 历史。失败构建不覆盖现有站点。回滚使用 revert，不强推。网站源文件公开，附件也公开可下载。

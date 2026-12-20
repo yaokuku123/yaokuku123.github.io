@@ -2,31 +2,19 @@ import { cp, mkdir, readFile, writeFile, mkdtemp, rename, rm } from "node:fs/pro
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { compileContent } from "./lib/content.mjs";
-import { renderMarkdown } from "./lib/markdown.mjs";
 
 export const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 export async function buildSite({ root = projectRoot } = {}) {
   const contentRoot = path.join(root, "content");
   // Validate and compile before touching the last working output.
-  const [site, work, student, course, profileSource, aboutSource] = await Promise.all([
+  const [site, course, profileSource] = await Promise.all([
     compileContent(contentRoot),
-    readFile(path.join(contentRoot, "resume.md"), "utf8"),
-    readFile(path.join(contentRoot, "student-years.md"), "utf8"),
     readFile(path.join(contentRoot, "course-index.json"), "utf8"),
     readFile(path.join(contentRoot, "profile.json"), "utf8"),
-    readFile(path.join(contentRoot, "about.md"), "utf8"),
   ]);
-  const resume = {
-    work: renderMarkdown(work, "resume"),
-    student: renderMarkdown(student, "student"),
-  };
   JSON.parse(course);
   site.profile = JSON.parse(profileSource);
-  const profile = site.profile;
-  if (!profile?.intro || !["name", "work", "location", "education", "exploring"].every(key => typeof profile.intro[key] === "string") || !Array.isArray(profile.focus)) throw Error("profile.json: intro and focus are required");
-  site.about = renderMarkdown(aboutSource, "about");
-  // Preserve the established About timeline while its text stays in Markdown.
-  site.about.html = site.about.html.replace(/<blockquote>/g, '<blockquote class="resume-quote">').replace(/<p><strong>([^<]+)<\/strong><\/p>\s*<h3[^>]*>(.*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g, '<div class="timeline"><div class="timeline-item"><time>$1</time><h3>$2</h3><p>$3</p></div></div>');
+  if (typeof site.profile.name !== "string") throw Error("profile.json: name is required");
   const destination = path.join(root, "dist");
   const output = await mkdtemp(path.join(root, ".build-"));
   try {
@@ -42,7 +30,6 @@ export async function buildSite({ root = projectRoot } = {}) {
     await writeFile(path.join(output, ".nojekyll"), "");
     await Promise.all([
       writeFile(path.join(output, "content/site.json"), JSON.stringify(site)),
-      writeFile(path.join(output, "content/resume.json"), JSON.stringify(resume)),
       writeFile(path.join(output, "content/course-index.json"), course),
     ]);
     await rm(destination, { recursive: true, force: true });

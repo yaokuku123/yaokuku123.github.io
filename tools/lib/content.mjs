@@ -94,25 +94,13 @@ async function collection(root, kind) {
       };
       assert(Number.isFinite(common.order), "order must be a number");
       if (kind === "projects") {
-        const repo = githubRepository(text(data.github, "github"));
-        assert(
-          data.tags === undefined ||
-            (Array.isArray(data.tags) &&
-              data.tags.every((tag) => typeof tag === "string")),
-          "tags must be a list of text",
-        );
-        records.push({
-          ...common,
-          github: repo.github,
-          title: text(data.title, "title", repo.title),
-          desc: text(
-            data.description ?? data.desc,
-            "description",
-            plainText(content).slice(0, 140),
-          ),
-          tags: data.tags || [],
-          status: text(data.status, "status", "开源项目"),
-        });
+        const title = text(data.title, "title");
+        const desc = text(data.description ?? data.desc, "description");
+        assert(title && desc && content.trim(), "Project requires title, description and body");
+        const link = text(data.link ?? data.github, "link");
+        if (link) assert(new URL(link).protocol === "https:", "Project link must use HTTPS");
+        assert(data.tags === undefined || (Array.isArray(data.tags) && data.tags.every(tag => typeof tag === "string")), "tags must be a list of text");
+        records.push({ ...common, title, desc, date: date(data.date), category: text(data.category, "category", "实践"), link, tags: data.tags || [], status: text(data.status, "status", "实践") });
       } else {
         const title = text(
           data.title,
@@ -180,61 +168,6 @@ async function collection(root, kind) {
 export async function compileContent(root) {
   const [posts, ideas, projects] = await Promise.all(
     ["posts", "ideas", "projects"].map((kind) => collection(root, kind)),
-  );
-  let githubSnapshot;
-  try {
-    githubSnapshot = JSON.parse(
-      await readFile(path.join(root, "projects/github.json"), "utf8"),
-    );
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  if (githubSnapshot) {
-    assert(Array.isArray(githubSnapshot.projects), "Invalid GitHub snapshot");
-    for (const repo of githubSnapshot.projects) {
-      const link = githubRepository(repo.github);
-      const existing = projects.find(
-        (project) => project.github === link.github,
-      );
-      const metadata = {
-        fork: repo.fork === true,
-        archived: repo.archived === true,
-      };
-      if (existing) Object.assign(existing, metadata);
-      else
-        projects.push({
-          ...link,
-          ...metadata,
-          title: text(repo.title, "title", link.title),
-          desc: text(repo.desc, "description"),
-          tags: Array.isArray(repo.tags)
-            ? repo.tags.filter((tag) => typeof tag === "string")
-            : [],
-          status: text(repo.status, "status", "公开仓库"),
-          html: "",
-          sections: [],
-        });
-    }
-  }
-  const links = await readFile(path.join(root, "projects/repos.txt"), "utf8");
-  for (const line of links
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))) {
-    const repo = githubRepository(line);
-    if (!projects.some((project) => project.github === repo.github))
-      projects.push({
-        ...repo,
-        desc: "GitHub 开源仓库",
-        html: "",
-        sections: [],
-        tags: [],
-        status: "开源项目",
-      });
-  }
-  assert(
-    new Set(projects.map((project) => project.slug)).size === projects.length,
-    "Project slugs must be unique",
   );
   const lessons = posts
     .filter((post) => post.lesson !== undefined)

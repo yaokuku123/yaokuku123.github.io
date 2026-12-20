@@ -4,7 +4,6 @@ import { writingPage, mountWriting, articlePage } from "./pages/writing.js";
 import { ideasPage, mountIdeas } from "./pages/ideas.js";
 import { projectsPage, projectDetailPage } from "./pages/projects.js";
 import { coursePage, mountCourse, lessonPage } from "./pages/course.js";
-import { resumePage, aboutPage } from "./experience.js";
 import { missingPage } from "./lib/html.js";
 import { mountUploadDemo } from "./components/upload-demo.js";
 import { paintSky } from "./sky.js";
@@ -17,7 +16,7 @@ async function loadJson(file) {
   if (!response.ok) throw Error(`Unable to load ${file}`);
   return response.json();
 }
-function createRouter({ posts, ideas, projects, profile, about }, lessons, resume) {
+function createRouter({ posts, ideas, projects, profile }, lessons) {
   const routes = {
     home: {
       title: "Yorick — A small universe",
@@ -47,8 +46,6 @@ function createRouter({ posts, ideas, projects, profile, about }, lessons, resum
       title: "课程详情",
       render: (key) => lessonPage(lessons, posts, key),
     },
-    about: { title: "About · 姚启钧", render: () => aboutPage(profile, about) },
-    resume: { title: "Resume · 姚启钧", render: () => resumePage(resume) },
   };
   return function render() {
     dispose();
@@ -66,14 +63,13 @@ function createRouter({ posts, ideas, projects, profile, about }, lessons, resum
     document.body.dataset.page = page;
     document.body.classList.toggle(
       "paper",
-      ["writing", "ideas", "course", "lesson", "about", "resume"].includes(
+      ["writing", "ideas", "course", "lesson", ].includes(
         page,
       ),
     );
     document.querySelectorAll("[data-nav]").forEach((link) => {
       const active =
         link.dataset.nav === page ||
-        (link.dataset.nav === "about" && page === "resume") ||
         (link.dataset.nav === "writing" && ["course", "lesson"].includes(page));
       link.classList.toggle("active", active);
       if (active) link.setAttribute("aria-current", "page");
@@ -112,7 +108,6 @@ document.addEventListener("click", (event) => {
         : "smooth",
     });
   }
-  if (event.target.closest("[data-print]")) window.print();
 });
 document.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "k") {
@@ -132,11 +127,11 @@ window.addEventListener("resize", () => {
   }, 120);
 });
 try {
-  const [content, lessons, resume] = await Promise.all(
-    ["site", "course-index", "resume"].map(loadJson),
+  const [content, lessons] = await Promise.all(
+    ["site", "course-index"].map(loadJson),
   );
   mountWechatContact(content.profile);
-  const render = createRouter(content, lessons, resume);
+  const render = createRouter(content, lessons);
   window.addEventListener("hashchange", render);
   render();
 } catch (error) {
